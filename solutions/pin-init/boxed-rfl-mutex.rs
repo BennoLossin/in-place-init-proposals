@@ -1,30 +1,31 @@
-```rust
-#[repr(transparent)]
-pub struct Opaque<T> {
-    value: UnsafeCell<MaybeUninit<T>>,
-    _pin: PhantomPinned, // should be replaced with `UnsafePinned`
-}
+// FIXED DECLARATIONS
 
-impl<T> Opaque<T> {
-    pub fn ffi_init(init_func: FnOnce(*mut T)) -> impl PinInit<Self>;
-}
-```
-
-```rust
 mod bindings {
     pub type mutex;
 
     pub unsafe fn __mutex_init(ptr: *mut mutex);
 }
-```
 
-```rust
+#[repr(transparent)]
+pub struct Opaque<T> {
+    value: UnsafeCell<MaybeUninit<T>>,
+    _pin: PhantomPinned,
+}
+
 #[pin_data]
 pub struct Mutex<T> {
     #[pin]
     mutex: Opaque<bindings::mutex>,
     #[pin]
     value: UnsafeCell<T>,
+}
+
+pub struct DriverData { ... };
+
+// PROPOSAL
+
+impl<T> Opaque<T> {
+    pub fn ffi_init(init_func: FnOnce(*mut T)) -> impl PinInit<Self>;
 }
 
 impl<T> Mutex<T> {
@@ -38,18 +39,12 @@ impl<T> Mutex<T> {
         })
     }
 }
-```
-
-```rust
-pub type DriverData;
 
 impl DriverData {
     fn new() -> impl PinInit<DriverData, Error>;
 }
-```
 
-```rust
-fn problem() -> Result<Pin<Box<Mutex<DriverData>>>, Error> {
+
+fn create_pinned_driver() -> Result<Pin<Box<Mutex<DriverData>>>, Error> {
     Box::pin_init(Mutex::new(DriverData::new()))
 }
-```
