@@ -11,18 +11,15 @@ pub struct Opaque<T> {
     _pin: PhantomPinned,
 }
 
-#[pin_data]
 pub struct Mutex<T> {
-    #[pin]
     mutex: Opaque<bindings::mutex>,
-    #[pin]
     value: UnsafeCell<T>,
 }
 ```
 
-(Don't mind the `#[pin]` annotations. They might be removed depending on how pin projection is implemented.)
+(Exact declaration may differ depending on how pin-projection is implemented.)
 
-To initialize the mutex, RFL imports a C function:
+To initialize the mutex, RFL imports a C function and type:
 
 ```rust
 mod bindings {
@@ -34,13 +31,13 @@ mod bindings {
 
 ## Problem statement
 
-Given an arbitrary type `DriverData` with some contents that must remain pinned:
+Given an arbitrary type `DriverData` with some contents that must be pinned at initialization and remain pinned indefinitely:
 
 ```rust
 pub struct DriverData { ... };
 ```
 
-**Write constructors for `Opaque`, `Mutex` and `DriverData`, then write a `create_pinned_driver` function with the following signature:**
+**Write fallible constructors for `Opaque`, `Mutex` and `DriverData`, then write a `create_pinned_driver` function with the following signature:**
 
 ```rust
 fn create_pinned_driver() -> Result<Pin<Box<Mutex<DriverData>>>, Error> {
@@ -49,6 +46,8 @@ fn create_pinned_driver() -> Result<Pin<Box<Mutex<DriverData>>>, Error> {
 ```
 
 The constructors and functions should guarantee that `Opaque::value`, `Mutex::mutex`, `Mutex::value` and `DriverData`'s contents are never moved.
+
+(You may assume that the `Error` type is the same for all functions for simplicity.)
 
 
 ## Solution template
@@ -70,11 +69,8 @@ pub struct Opaque<T> {
     _pin: PhantomPinned,
 }
 
-#[pin_data]
 pub struct Mutex<T> {
-    #[pin]
     mutex: Opaque<bindings::mutex>,
-    #[pin]
     value: UnsafeCell<T>,
 }
 

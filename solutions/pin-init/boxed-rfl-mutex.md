@@ -1,3 +1,4 @@
+```rust
 // FIXED DECLARATIONS
 
 mod bindings {
@@ -12,11 +13,8 @@ pub struct Opaque<T> {
     _pin: PhantomPinned,
 }
 
-#[pin_data]
 pub struct Mutex<T> {
-    #[pin]
     mutex: Opaque<bindings::mutex>,
-    #[pin]
     value: UnsafeCell<T>,
 }
 
@@ -48,3 +46,4 @@ impl DriverData {
 fn create_pinned_driver() -> Result<Pin<Box<Mutex<DriverData>>>, Error> {
     Box::pin_init(Mutex::new(DriverData::new()))
 }
+```
